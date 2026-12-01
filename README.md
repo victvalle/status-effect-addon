@@ -1,18 +1,18 @@
 # Status Effect Addon
 
-Addon leve de efeitos de status para Godot 4.7+, baseado em `Resource` (definição) + objetos de runtime (estado) + composição de efeitos. Não exige dependências ou autoload.
+Infraestrutura reutilizável de efeitos de status para Godot 4.7+, baseada em `Resource` (definição), objetos de runtime (estado) e composição. Não exige dependências ou autoload. O core não inclui efeitos de gameplay específicos: DoT e lentidão ficam em `examples/effects/` e servem apenas como referência.
 
 ## Instalação
 
-Copie `addons/status_effects/` para o projeto Godot. Os scripts usam `class_name`, então o editor os indexa como classes globais após importar o projeto. Você pode criar recursos `.tres` pelos tipos `DamageOverTimeResource`, `SlowEffectResource` e `CompositeStatusEffectResource`.
+Copie somente `addons/status_effects/` para o projeto Godot; essa pasta é o addon reutilizável. Os scripts usam `class_name`, então o editor os indexa como classes globais após importar o projeto. O core fornece `StatusEffectResource`, `StatusEffectRuntime`, `ActiveStatusEffect`, `StatusEffectManager` e `CompositeStatusEffectResource`. Os exemplos em `examples/effects/` não são dependência do addon e não precisam ser copiados. Se quiser usá-los, copie-os separadamente e adapte-os ao seu jogo.
 
 ## Uso
 
-Adicione um nó com `status_effect_manager.gd` como filho do personagem. Por padrão, o alvo é o pai; configure `target_path` se o nó de destino for outro. O alvo de exemplo precisa expor `take_damage(amount)` para DoT e uma propriedade numérica `speed` para lentidão.
+Adicione um nó com `status_effect_manager.gd` como filho do personagem. Por padrão, o alvo é o pai; configure `target_path` se o nó de destino for outro. O `StatusEffectResource` é a classe-base abstrata por convenção: crie sua própria subclasse para implementar o comportamento do jogo.
 
 ```gdscript
 @onready var effects: StatusEffectManager = $StatusEffectManager
-@export var burning: DamageOverTimeResource
+@export var burning: StatusEffectResource
 
 func _ready() -> void:
     effects.effect_applied.connect(_on_effect_applied)
@@ -40,7 +40,7 @@ A API também permite `apply_effect(resource, duration_override)`, `remove_effec
 
 Herda de `StatusEffectResource` e sobrescreve `on_apply`, `on_stacks_changed`, `on_tick` e/ou `on_remove`. Os hooks recebem `StatusEffectRuntime`, armazenamento exclusivo da instância ativa. Use `get_value`/`set_value` para temporizadores e dados mutáveis. Não guarde estado por alvo em variáveis do `Resource`: um mesmo `.tres` pode ser compartilhado por várias entidades.
 
-`DamageOverTimeResource` guarda o acumulador no runtime, preserva o excedente de intervalos e aplica o número correto de ticks mesmo se um frame atrasar. `SlowEffectResource` mantém e restaura a velocidade inicial e atualiza o modificador nos acúmulos.
+Os exemplos disponíveis em `examples/effects/` demonstram hooks de DoT e lentidão sem fazer parte do core. O DoT guarda o acumulador no runtime e preserva ticks excedentes; a lentidão mantém a velocidade inicial, atualiza os acúmulos e agrega multiplicadores de efeitos simultâneos. Adapte os contratos (`take_damage`, propriedade `speed`) às APIs do seu projeto.
 
 ### Composição
 
@@ -53,6 +53,13 @@ Crie um `CompositeStatusEffectResource` e adicione recursos em `sub_effects`. Ca
 - Os efeitos são identificados pela identidade do Resource e só pode haver uma instância ativa de cada definição por gerenciador.
 - A duração padrão é em segundos de tempo de jogo (`_process`); o processamento pode ser pausado com o nó/SceneTree.
 - O manager mantém uma cópia ao processar efeitos para permitir remoções durante callbacks sem invalidar a iteração.
+
+## Exemplos
+
+- `examples/effects/damage_over_time_resource.gd`: dano periódico com timer isolado por instância ativa.
+- `examples/effects/slow_effect_resource.gd`: modificador de velocidade com suporte a stacks e outros modificadores simultâneos.
+
+A composição continua no core porque é infraestrutura genérica. Use `CompositeStatusEffectResource` para combinar recursos próprios ou os exemplos. A pasta `tests/` testa a infraestrutura junto com esses exemplos.
 
 ## Testes
 
