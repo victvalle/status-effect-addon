@@ -121,10 +121,14 @@ func _run() -> void:
 		"_process não deve avançar efeitos no modo manual"
 	):
 		failed += 1
-	if not _check(not manager.advance(0.1), "advance deve ser recusado no modo automático"):
+	var duration_before_rejected_advance := manager.active_effects[0].time_remaining
+	manager.advance(0.1)
+	if not _check(
+		is_equal_approx(manager.active_effects[0].time_remaining, duration_before_rejected_advance),
+		"advance não deve atualizar efeitos no modo automático"
+	):
 		failed += 1
-	if not _check(manual_manager.advance(0.25), "advance deve funcionar no modo manual"):
-		failed += 1
+	manual_manager.advance(0.25)
 	if not _check(
 		is_equal_approx(manual_active.time_remaining, 0.75)
 		and manual_target.damage_received == 0,
@@ -132,23 +136,30 @@ func _run() -> void:
 	):
 		failed += 1
 
-	var nested_advance_results: Array[bool] = []
+	var nested_advance_time_remaining: Array[float] = []
 	manual_manager.effect_tick.connect(func(_active: ActiveStatusEffect, _elapsed: float) -> void:
-		nested_advance_results.append(manual_manager.advance(0.1))
+		manual_manager.advance(0.1)
+		nested_advance_time_remaining.append(manual_active.time_remaining)
 	)
-	if not _check(manual_manager.advance(0.25), "Segundo avanço manual deve funcionar"):
-		failed += 1
+	manual_manager.advance(0.25)
 	if not _check(
 		manual_target.damage_received == 7,
 		"Timer de execução ativa deve avançar com advance"
 	):
 		failed += 1
 	if not _check(
-		nested_advance_results.size() == 1 and not nested_advance_results[0],
+		nested_advance_time_remaining.size() == 1
+		and is_equal_approx(nested_advance_time_remaining[0], 0.5),
 		"Avanço reentrante no mesmo processamento deve ser recusado"
 	):
 		failed += 1
-	if not _check(not manual_manager.advance(-0.1), "advance deve recusar delta negativo"):
+	var duration_before_invalid_delta := manual_active.time_remaining
+	manual_manager.advance(-0.1)
+	manual_manager.advance(INF)
+	if not _check(
+		is_equal_approx(manual_active.time_remaining, duration_before_invalid_delta),
+		"advance deve recusar delta inválido ou negativo"
+	):
 		failed += 1
 	manual_manager.advance(0.5)
 	if not _check(

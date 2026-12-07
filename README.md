@@ -38,7 +38,7 @@ func _physics_process(delta: float) -> void:
         effects.advance(delta)
 ```
 
-No modo manual, `_process` não avança nada; `advance(delta)` atualiza durações e chama os hooks `on_tick`, permitindo que timers/cooldowns mantidos pelo efeito em `StatusEffectRuntime` também progridam. `advance` retorna `true` quando aceito e `false` quando chamado no modo automático, durante outro avanço (reentrância) ou com delta negativo. Isso impede que callbacks provoquem um segundo avanço dentro do mesmo processamento. Não chame `_process` manualmente para atualizar efeitos.
+No modo manual, `_process` não avança nada; `advance(delta)` atualiza durações e chama os hooks `on_tick`, permitindo que timers/cooldowns mantidos pelo efeito em `StatusEffectRuntime` também progridam. `advance` retorna `void`; no modo automático emite um aviso e não atualiza. Avanços reentrantes e valores de `delta` negativos ou não finitos são ignorados, evitando que callbacks provoquem um segundo avanço dentro do mesmo processamento. Não chame `_process` manualmente para atualizar efeitos.
 
 ### Sinais
 

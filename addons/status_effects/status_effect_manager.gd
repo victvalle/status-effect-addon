@@ -71,12 +71,11 @@ func clear_effects() -> void:
 
 
 ## Avança efeitos, durações e timers somente no modo MANUAL.
-## Retorna false se o modo não for MANUAL, se houver avanço reentrante ou delta negativo.
-func advance(delta: float) -> bool:
-	if update_mode != UpdateMode.MANUAL or _is_advancing or delta < 0.0:
-		return false
+func advance(delta: float) -> void:
+	if update_mode != UpdateMode.MANUAL:
+		push_warning("StatusEffectManager.advance() requires update_mode to be MANUAL.")
+		return
 	_advance_effects(delta)
-	return true
 
 
 func _process(delta: float) -> void:
@@ -86,7 +85,7 @@ func _process(delta: float) -> void:
 
 
 func _advance_effects(delta: float) -> void:
-	if _is_advancing:
+	if not is_finite(delta) or delta < 0.0 or _is_advancing:
 		return
 	_is_advancing = true
 	if not is_instance_valid(target):
