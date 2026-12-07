@@ -1,6 +1,9 @@
 class_name StatusEffectManager
 extends Node
 
+## Modos de atualização do gerenciador.
+enum UpdateMode { AUTOMATIC, MANUAL }
+
 ## Motivos enviados em effect_removed.
 enum RemovalReason { EXPIRED, DISPELLED, CLEARED }
 
@@ -11,9 +14,11 @@ signal effect_tick(active: ActiveStatusEffect, elapsed: float)
 signal effect_removed(active: ActiveStatusEffect, reason: int)
 
 @export var target_path: NodePath
+@export var update_mode: UpdateMode = UpdateMode.AUTOMATIC
 
 var active_effects: Array[ActiveStatusEffect] = []
 var target: Node
+var _is_advancing: bool = false
 
 
 func _ready() -> void:
@@ -65,8 +70,27 @@ func clear_effects() -> void:
 		_remove_active(active, RemovalReason.CLEARED)
 
 
+## Avança efeitos, durações e timers somente no modo MANUAL.
+## Retorna false se o modo não for MANUAL, se houver avanço reentrante ou delta negativo.
+func advance(delta: float) -> bool:
+	if update_mode != UpdateMode.MANUAL or _is_advancing or delta < 0.0:
+		return false
+	_advance_effects(delta)
+	return true
+
+
 func _process(delta: float) -> void:
+	if update_mode != UpdateMode.AUTOMATIC:
+		return
+	_advance_effects(delta)
+
+
+func _advance_effects(delta: float) -> void:
+	if _is_advancing:
+		return
+	_is_advancing = true
 	if not is_instance_valid(target):
+		_is_advancing = false
 		return
 
 	# Uma cópia permite que hooks e listeners alterem a lista com segurança.
@@ -78,6 +102,7 @@ func _process(delta: float) -> void:
 			effect_tick.emit(active, elapsed)
 		if active_effects.has(active) and active.time_remaining <= 0.0:
 			_remove_active(active, RemovalReason.EXPIRED)
+	_is_advancing = false
 
 
 func _exit_tree() -> void:

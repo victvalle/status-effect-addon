@@ -28,6 +28,18 @@ func _on_effect_removed(active: ActiveStatusEffect, reason: int) -> void:
 
 A API também permite `apply_effect(resource, duration_override)`, `remove_effect(resource)` e `clear_effects()`. O override negativo usa a duração padrão. `RemovalReason` informa `EXPIRED`, `DISPELLED` ou `CLEARED`.
 
+### Atualização automática ou manual
+
+Por padrão, `update_mode` é `StatusEffectManager.UpdateMode.AUTOMATIC`, e o manager avança os efeitos em `_process`. Para controlar o avanço pelo seu próprio loop (por exemplo, determinismo, turnos ou pausa própria), defina `update_mode = StatusEffectManager.UpdateMode.MANUAL` e chame `advance(delta)`:
+
+```gdscript
+func _physics_process(delta: float) -> void:
+    if effects.update_mode == StatusEffectManager.UpdateMode.MANUAL:
+        effects.advance(delta)
+```
+
+No modo manual, `_process` não avança nada; `advance(delta)` atualiza durações e chama os hooks `on_tick`, permitindo que timers/cooldowns mantidos pelo efeito em `StatusEffectRuntime` também progridam. `advance` retorna `true` quando aceito e `false` quando chamado no modo automático, durante outro avanço (reentrância) ou com delta negativo. Isso impede que callbacks provoquem um segundo avanço dentro do mesmo processamento. Não chame `_process` manualmente para atualizar efeitos.
+
 ### Sinais
 
 - `effect_applied(active)`: efeito recém-ativado, depois de `on_apply`.
