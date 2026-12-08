@@ -22,7 +22,10 @@ func _ready() -> void:
 func _on_effect_applied(active: ActiveStatusEffect) -> void:
     print("Aplicado: ", active.data.effect_name)
 
-func _on_effect_removed(active: ActiveStatusEffect, reason: int) -> void:
+func _on_effect_removed(
+    active: ActiveStatusEffect,
+    reason: StatusEffectManager.RemovalReason
+) -> void:
     print("Removido: ", active.data.effect_name, " (motivo ", reason, ")")
 ```
 

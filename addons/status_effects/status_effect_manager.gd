@@ -11,7 +11,7 @@ signal effect_applied(active: ActiveStatusEffect)
 signal effect_stacks_changed(active: ActiveStatusEffect, previous_stacks: int, current_stacks: int)
 signal effect_refreshed(active: ActiveStatusEffect)
 signal effect_tick(active: ActiveStatusEffect, elapsed: float)
-signal effect_removed(active: ActiveStatusEffect, reason: int)
+signal effect_removed(active: ActiveStatusEffect, reason: RemovalReason)
 
 @export var target_path: NodePath
 @export var update_mode: UpdateMode = UpdateMode.AUTOMATIC

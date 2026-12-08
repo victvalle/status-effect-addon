@@ -63,9 +63,10 @@ func _run() -> void:
 	composite_dot.damage_per_tick = 3
 	composite_dot.tick_interval = 0.5
 	composite.sub_effects = [composite_slow, composite_dot]
-	var removed_reasons: Array[int] = []
-	manager.effect_removed.connect(func(_active: ActiveStatusEffect, reason: int) -> void:
-		removed_reasons.append(reason)
+	var removed_reasons: Array[StatusEffectManager.RemovalReason] = []
+	manager.effect_removed.connect(
+		func(_active: ActiveStatusEffect, reason: StatusEffectManager.RemovalReason) -> void:
+			removed_reasons.append(reason)
 	)
 	var damage_before_composite := target.damage_received
 	manager.apply_effect(composite)
